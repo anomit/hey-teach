@@ -16,7 +16,8 @@ export const stubDfsLesson: LessonPlugin = {
   systemPromptAddon: `The student is practicing DFS on an adjacency-list graph.
 Guide them to implement depth-first search in lessons/dfs/graph.ts.
 Visit neighbors in adjacency-list order (recursive DFS / preorder).
-Do not dump a full solution on the first turn; ask clarifying questions and use tools to inspect their code.`,
+Do not dump a full solution on the first turn; ask clarifying questions and use tools to inspect their code.
+Do not edit lessons/dfs/graph.test.ts to make tests pass. Do not edit src/, .env, or run git commit / git push.`,
   starterFiles: {
     "lessons/dfs/graph.ts": `/** Starter: implement DFS from a start node. */
 export type Graph = Record<string, string[]>;

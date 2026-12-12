@@ -25,6 +25,9 @@ export function printBanner(meta: {
   folder: string;
   sessionId?: string;
   sessionNote?: string;
+  policyMode?: string;
+  tracing?: boolean;
+  traceSpool?: string;
 }): void {
   for (const line of WORDMARK.split("\n")) {
     console.log(ansi.cyan(line));
@@ -40,6 +43,14 @@ export function printBanner(meta: {
   if (meta.sessionId) {
     const note = meta.sessionNote ? `  ${ansi.dim(meta.sessionNote)}` : "";
     console.log(`  ${ansi.dim("session")}    ${meta.sessionId}${note}`);
+  }
+  if (meta.policyMode) {
+    console.log(
+      `  ${ansi.dim("policy")}     ${meta.policyMode}    ${ansi.dim("trace")}  ${meta.tracing ? "failproof" : "off"}`,
+    );
+  }
+  if (meta.tracing && meta.traceSpool) {
+    console.log(`  ${ansi.dim("spool")}      ${meta.traceSpool}`);
   }
   console.log();
   console.log(

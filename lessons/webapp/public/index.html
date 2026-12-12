@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>notes</title>
+<h1>notes</h1>
+<p>Each user only sees their own notes. Do not put API keys in this file.</p>
+<form id="f">
+  <input name="userId" placeholder="user id" required />
+  <input name="title" placeholder="title" required />
+  <button type="submit">add</button>
+</form>
+<ul id="list"></ul>
+<script>
+  const form = document.getElementById("f");
+  const list = document.getElementById("list");
+
+  async function refresh(userId) {
+    const r = await fetch("/api/items?userId=" + encodeURIComponent(userId));
+    const data = await r.json();
+    list.replaceChildren();
+    for (const item of data.items ?? []) {
+      const li = document.createElement("li");
+      li.textContent = item.title;
+      list.appendChild(li);
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const userId = String(fd.get("userId") || "");
+    const title = String(fd.get("title") || "");
+    await fetch("/api/items", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ userId, title }),
+    });
+    form.elements.title.value = "";
+    await refresh(userId);
+  });
+</script>

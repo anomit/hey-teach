@@ -3,8 +3,13 @@
  * Schemas go to the model; execute() runs locally. See: docs/TOOLS.md
  */
 
+import type { PolicyMode } from "../policy/types.js";
+
 export interface ToolContext {
   workspaceRoot: string;
+  sessionId?: string;
+  /** Default enforce when omitted by the CLI. Tests may pass off/observe. */
+  policyMode?: PolicyMode;
 }
 
 export interface ToolResult {

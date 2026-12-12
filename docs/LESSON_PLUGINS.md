@@ -22,7 +22,7 @@ The **core never hardcodes** Dijkstra, BFS, or any lesson body. It only loads pl
 ## How a lesson attaches
 
 1. Plugin registered in `src/lessons/registry.ts`.
-2. User runs `/lesson stub-bfs`, `/lesson stub-dfs`, or `/lesson stub-dijkstra` (or starts a session — new sessions get the registry default, currently `stub-bfs`).
+2. User runs `/lesson stub-bfs`, `/lesson stub-dfs`, `/lesson stub-dijkstra`, or `/lesson stub-webapp` (or starts a session — new sessions get the registry default, currently `stub-bfs`).
 3. Session stores `lessonId` on `summary.json`. It is not inferred from the transcript.
 4. `buildSystemPrompt` concatenates base instructions + `systemPromptAddon`.
 5. Optional `starterFiles` are written into the workspace (missing paths only — existing files are left alone).
@@ -46,6 +46,10 @@ Same shape, different paths. `src/lessons/stub-dfs.ts` frames DFS, writes `lesso
 ## Example: `stub-dijkstra`
 
 Same shape. `src/lessons/stub-dijkstra.ts` frames weighted shortest paths, writes `lessons/dijkstra/graph.ts` if missing, and grades with `npx vitest run lessons/dijkstra/graph.test.ts`. Student files on disk are **not** a lesson — without this plugin, `/lesson` will not list Dijkstra.
+
+## Example: `stub-webapp`
+
+Same shape, not a graph. `src/lessons/stub-webapp.ts` frames a tiny **notes** API under `lessons/webapp/` (`store.ts` + `api.ts`; `server.ts` is already wired and must not be started from `bash`). The starter **works but leaks**: GET lists every user's notes (IDOR) and lists are unbounded. Tests require `userId` scoping and `LIST_CAP`. Grades with `npx vitest run --config lessons/webapp/vitest.config.ts`. Those tests are **excluded** from harness `npm test` so an unfinished app does not fail the repo. Use this lesson to generate FailproofAI traces — [FAILPROOF.md](./FAILPROOF.md).
 
 ## Hot reload
 

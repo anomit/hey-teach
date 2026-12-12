@@ -46,13 +46,24 @@ npm run start -- --model nim
 
 Hits `https://integrate.api.nvidia.com/v1` via the OpenAI SDK. Tool-calling quality depends on the model; see [docs/NIM_CONSTRAINTS.md](docs/NIM_CONSTRAINTS.md).
 
+## FailproofAI (trace + policies)
+
+The loop records `@failproofai/sdk` spans by default (`~/.failproofai/custom-agents/` so the Failproof daemon can ship **agent `hey-teach`** to Cloud — `npm run traces`). That is not the same stream as this Cursor IDE chat. `ToolRegistry.execute` runs PreToolUse policies before any of the four tools: harness rewrites, lesson-grader cheats, hanging `server.ts`, `npm install next`, secrets/`innerHTML` in HTML, `.env` reads, `rm -rf`, and git mutations are **denied** unless you pass `--policy off`.
+
+```bash
+npm run failproof-demo          # before (off) vs after (enforce) in a temp dir
+npm run start -- --policy off   # unguarded — do not do this on a repo you care about
+```
+
+Story, flags, and how to copy the FailproofAI-format policy file: [docs/FAILPROOF.md](docs/FAILPROOF.md).
+
 ## Session, lesson, outcome, export
 
 This is the product loop. The REPL exists to produce **one labeled trajectory per lesson attempt**.
 
 | Piece | What it is |
 |-------|------------|
-| **Lesson** | A plugin (`src/lessons/<id>.ts` + register in `registry.ts`). Prompt addon, optional starter files, optional `evaluate()`. New sessions default to `stub-bfs`; `stub-dfs` is also registered. `/lesson <id>` switches **this** session. The id is not inferred from the chat. |
+| **Lesson** | A plugin (`src/lessons/<id>.ts` + register in `registry.ts`). Prompt addon, optional starter files, optional `evaluate()`. New sessions default to `stub-bfs`; also `stub-dfs`, `stub-dijkstra`, `stub-webapp`. `/lesson <id>` switches **this** session. The id is not inferred from the chat. |
 | **Session** | `.hey-teach/sessions/<id>/{summary.json,messages.jsonl}`. `summary.json` stores `lessonId` and the outcome. Resume reprints the thread; `--new` / `/new` starts empty; `/fork [n]` copies a prefix (workspace files are not rolled back). |
 | **Outcome** | A label on **this** session for export, not a score of the transcript. `/evaluate` calls that lesson’s `evaluate()` if it exists (`stub-bfs` / `stub-dfs` hardcode vitest on their `graph.test.ts`) and writes `green`/`red`. `/outcome` is manual. A `bash` test run may infer green/red. Unlabeled sessions are not training-ready. |
 | **Export** | One JSON object per session: `lessonId`, `outcome`, `teacherModel`, messages. Filter `/export green` when you want successful attempts at a skill. |
@@ -91,6 +102,7 @@ A later small-model loop (QLoRA SFT on green BFS traces, then maybe DFS, and so 
 - Session bound to a lesson, then an outcome, then JSONL for a small specialist model ([EXPORT.md](docs/EXPORT.md))
 - Curriculum as plugins — one file + registry; `evaluate()` is optional ([LESSON_PLUGINS.md](docs/LESSON_PLUGINS.md))
 - Why free NIM forces a small harness ([NIM_CONSTRAINTS.md](docs/NIM_CONSTRAINTS.md))
+- Runtime policies at the executor, not in the prompt ([FAILPROOF.md](docs/FAILPROOF.md))
 
 ## Not in this prototype
 

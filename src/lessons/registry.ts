@@ -10,6 +10,7 @@ import type { LessonPlugin } from "./types.js";
 import { stubBfsLesson } from "./stub-bfs.js";
 import { stubDfsLesson } from "./stub-dfs.js";
 import { stubDijkstraLesson } from "./stub-dijkstra.js";
+import { stubWebappLesson } from "./stub-webapp.js";
 
 const lessons = new Map<string, LessonPlugin>();
 
@@ -20,6 +21,7 @@ function register(plugin: LessonPlugin): void {
 register(stubBfsLesson);
 register(stubDfsLesson);
 register(stubDijkstraLesson);
+register(stubWebappLesson);
 
 export function isLessonPlugin(value: unknown): value is LessonPlugin {
   if (!value || typeof value !== "object") return false;

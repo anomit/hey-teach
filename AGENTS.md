@@ -63,6 +63,8 @@ npm run export -- --all
 | New tool | `src/tools/<name>.ts` + register in `src/tools/registry.ts` |
 | System prompt policy | `src/prompt/build-system-prompt.ts` |
 | Reminders | `src/tools/reminders.ts` |
+| PreToolUse policies | `src/policy/rules.ts` (+ `policy-drafts/hey-teach-policies.mjs`) |
+| FailproofAI tracing | `src/trace/failproof.ts` |
 
 Tests: `src/**/*.test.ts` (excluded from `tsc`). Lesson tests: `lessons/bfs/graph.test.ts`, `lessons/dfs/graph.test.ts`.
 

@@ -3,14 +3,21 @@
  * Walkthrough: docs/TURN_LOOP.md · Overview: docs/ARCHITECTURE.md
  */
 
+import { randomUUID } from "node:crypto";
 import type { Message, ModelClient, ToolCall } from "./model/types.js";
 import { modelLabel } from "./model/types.js";
 import type { LessonPlugin } from "./lessons/types.js";
+import type { PolicyMode } from "./policy/types.js";
 import { buildSystemPrompt } from "./prompt/build-system-prompt.js";
 import { applyBashInfer } from "./outcome/bash-infer.js";
 import type { Session } from "./session.js";
 import type { ToolRegistry } from "./tools/registry.js";
 import { withReminders } from "./tools/reminders.js";
+import {
+  emitModelRequest,
+  emitModelResponse,
+  withTool,
+} from "./trace/failproof.js";
 
 /** Keep last N non-system messages so free-tier context stays usable */
 export const MAX_MESSAGES = 40;
@@ -47,6 +54,8 @@ export interface TurnLoopOptions {
   lesson: LessonPlugin | undefined;
   /** Live status + tool traces for the CLI spinner / printer */
   onEvent?: (event: TurnEvent) => void;
+  /** PreToolUse gate. Default enforce. */
+  policyMode?: PolicyMode;
 }
 
 export class TurnLoop {
@@ -76,11 +85,38 @@ export class TurnLoop {
         });
 
         let response;
+        const requestId = randomUUID();
+        const started = Date.now();
+        emitModelRequest({
+          model,
+          requestId,
+          messages: [system, ...history] as unknown as Array<
+            Record<string, unknown>
+          >,
+          tools: tools.schemas() as unknown as Array<Record<string, unknown>>,
+        });
         try {
           response = await model.chat({
             messages: [system, ...history],
             tools: tools.schemas(),
           });
+          emitModelResponse({
+            model,
+            requestId,
+            stopReason: response.message.tool_calls?.length
+              ? "tool_calls"
+              : "stop",
+            duration_ms: Date.now() - started,
+          });
+        } catch (err) {
+          emitModelResponse({
+            model,
+            requestId,
+            stopReason: "error",
+            duration_ms: Date.now() - started,
+            error: err instanceof Error ? err.message : String(err),
+          });
+          throw err;
         } finally {
           emit({ type: "status_clear" });
         }
@@ -147,9 +183,13 @@ export class TurnLoop {
       };
     }
 
-    const result = await tools.execute(name, args, {
-      workspaceRoot: session.workspaceRoot,
-    });
+    const result = await withTool(name, call.id, args, () =>
+      tools.execute(name, args, {
+        workspaceRoot: session.workspaceRoot,
+        sessionId: session.id,
+        policyMode: this.opts.policyMode ?? "enforce",
+      }),
+    );
 
     // Harness soft-intelligence: remind the model to verify (docs/VERIFY.md)
     const contentForModel = withReminders(

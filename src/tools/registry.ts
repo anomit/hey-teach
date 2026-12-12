@@ -4,6 +4,11 @@
  */
 
 import type { ToolSchema } from "../model/types.js";
+import {
+  applyPolicyToResult,
+  evaluatePreToolUse,
+} from "../policy/evaluate.js";
+import type { PolicyMode } from "../policy/types.js";
 import type { ToolContext, ToolDefinition, ToolResult } from "./types.js";
 import { readFileTool } from "./read-file.js";
 import { writeFileTool } from "./write-file.js";
@@ -50,7 +55,22 @@ export class ToolRegistry {
     if (!tool) {
       return { ok: false, output: `Unknown tool: ${name}` };
     }
-    return tool.execute(args, ctx);
+
+    const mode: PolicyMode = ctx.policyMode ?? "enforce";
+    const verdict = await evaluatePreToolUse({
+      toolName: name,
+      args,
+      workspaceRoot: ctx.workspaceRoot,
+      sessionId: ctx.sessionId,
+      mode,
+    });
+
+    if (mode === "enforce" && verdict.decision === "deny") {
+      return applyPolicyToResult(mode, verdict, undefined);
+    }
+
+    const executed = await tool.execute(args, ctx);
+    return applyPolicyToResult(mode, verdict, executed);
   }
 }
 

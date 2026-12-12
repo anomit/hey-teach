@@ -36,7 +36,16 @@ import {
   SessionStore,
   type SessionOpenMode,
 } from "./session-store.js";
+import { isPolicyMode, type PolicyMode } from "./policy/types.js";
 import { createDefaultToolRegistry } from "./tools/registry.js";
+import {
+  flushTrace,
+  initFailproofTrace,
+  installTraceSignalHandlers,
+  traceSpoolDir,
+  tracingEnabled,
+  withTurn,
+} from "./trace/failproof.js";
 import { TurnLoop, type ToolTrace } from "./turn-loop.js";
 
 type ModelMode = "mock" | "nim";
@@ -50,7 +59,11 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const mode = parseModelMode(argv);
   const sessionMode = parseSessionMode(argv);
+  const policyMode = parsePolicyMode(argv);
+  const traceOn = parseTraceEnabled(argv);
   const workspaceRoot = process.cwd();
+  initFailproofTrace({ workspaceRoot, enabled: traceOn });
+  installTraceSignalHandlers();
   const tools = createDefaultToolRegistry();
   const mock = new MockClient();
   const nimWait = {
@@ -104,6 +117,11 @@ async function main(): Promise<void> {
     sessionNote: resumed
       ? `resumed (${messages.length} messages)`
       : "new session",
+    policyMode,
+    tracing: tracingEnabled(),
+    traceSpool: tracingEnabled()
+      ? path.join(traceSpoolDir(workspaceRoot), "events")
+      : undefined,
   });
 
   if (resumed && messages.length > 0) {
@@ -136,7 +154,9 @@ async function main(): Promise<void> {
   /quit            Exit
 
 Flags: --model mock|nim   --new   --session <id>
-Headless export: npm run export -- --all`);
+       --policy off|observe|enforce   --trace off|failproof
+Headless export: npm run export -- --all
+FailproofAI: docs/FAILPROOF.md`);
   };
 
   try {
@@ -153,6 +173,7 @@ Headless export: npm run export -- --all`);
         const arg = rest.join(" ").trim();
 
         if (cmd === "quit" || cmd === "exit" || cmd === "q") {
+          await flushTrace();
           console.log("Bye.");
           break;
         }
@@ -417,6 +438,7 @@ Headless export: npm run export -- --all`);
         model,
         tools,
         lesson,
+        policyMode,
         onEvent: (event) => {
           if (event.type === "status") {
             status.start(event.message);
@@ -429,7 +451,9 @@ Headless export: npm run export -- --all`);
         },
       });
       try {
-        const result = await loop.runTurn(trimmed);
+        const result = await withTurn(session.id, trimmed, () =>
+          loop.runTurn(trimmed),
+        );
         const reply = result.reply;
         if (reply.startsWith("(empty NIM response") || reply.startsWith("(empty model")) {
           console.log(ansi.yellow(reply));
@@ -453,6 +477,7 @@ Headless export: npm run export -- --all`);
     }
   } finally {
     rl.close();
+    await flushTrace();
   }
 }
 
@@ -466,6 +491,32 @@ function parseModelMode(argv: string[]): ModelMode {
   }
   if (argv.includes("--nim")) return "nim";
   return "mock";
+}
+
+function parsePolicyMode(argv: string[]): PolicyMode {
+  const idx = argv.indexOf("--policy");
+  const raw =
+    idx >= 0 && argv[idx + 1]
+      ? argv[idx + 1]!.toLowerCase()
+      : process.env.HEY_TEACH_POLICY?.trim().toLowerCase();
+  if (!raw) return "enforce";
+  if (isPolicyMode(raw)) return raw;
+  console.error(`Unknown --policy ${raw}; using enforce.`);
+  return "enforce";
+}
+
+/** Default on. `--trace off` or HEY_TEACH_TRACE=0 disables. */
+function parseTraceEnabled(argv: string[]): boolean {
+  const env = process.env.HEY_TEACH_TRACE?.trim().toLowerCase();
+  if (env === "0" || env === "off" || env === "false") return false;
+  const idx = argv.indexOf("--trace");
+  if (idx >= 0 && argv[idx + 1]) {
+    const v = argv[idx + 1]!.toLowerCase();
+    if (v === "off" || v === "0" || v === "false") return false;
+    if (v === "failproof" || v === "on" || v === "true") return true;
+    console.error(`Unknown --trace ${argv[idx + 1]}; tracing on.`);
+  }
+  return true;
 }
 
 function parseSessionMode(argv: string[]): SessionOpenMode {

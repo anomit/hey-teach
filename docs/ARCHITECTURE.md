@@ -25,8 +25,10 @@ CLI REPL  →  Session  →  TurnLoop  →  ModelClient (Mock | NIM)
 | Export | `src/export/` | Labeled trajectory JSONL for later SFT |
 | TurnLoop | `src/turn-loop.ts` | One turn: model → tools → model… until a reply |
 | ModelClient | `src/model/` | `chat({ messages, tools })` contract; Mock + NIM |
-| Tools | `src/tools/` | `read_file`, `write_file`, `edit_file`, `bash` (edits return unified diffs) |
-| Lessons | `src/lessons/` | Plugin registry; ships `stub-bfs` (default) and `stub-dfs` |
+| Tools | `src/tools/` | `read_file`, `write_file`, `edit_file`, `bash` (edits return unified diffs). `execute` runs PreToolUse policies first — [FAILPROOF.md](./FAILPROOF.md) |
+| Policy | `src/policy/` | FailproofAI-shaped PreToolUse rules (harness + stub-webapp); `--policy off\|observe\|enforce` |
+| Trace | `src/trace/failproof.ts` | Optional `@failproofai/sdk` spans (default on); spool `~/.failproofai/custom-agents/` |
+| Lessons | `src/lessons/` | Plugin registry; `stub-bfs` (default), `stub-dfs`, `stub-dijkstra`, `stub-webapp` |
 | Prompt | `src/prompt/build-system-prompt.ts` | Base instructions + lesson addon |
 
 ## Data flow (one user message)
@@ -34,7 +36,7 @@ CLI REPL  →  Session  →  TurnLoop  →  ModelClient (Mock | NIM)
 1. User types at the `>` prompt (or a slash command).
 2. CLI appends a user message to `Session` and calls `TurnLoop.runTurn`.
 3. TurnLoop builds messages (system + trimmed history), calls `ModelClient.chat` with tool schemas.
-4. If the assistant returns `tool_calls`, each tool runs via `ToolRegistry`; results append as tool messages; loop continues.
+4. If the assistant returns `tool_calls`, each tool hits `ToolRegistry.execute`: FailproofAI-shaped PreToolUse policies may **deny** (default) or annotate in observe mode; then the executor runs. Results append as tool messages; loop continues.
 5. If the assistant returns plain text, that is the final reply for the turn.
 6. CLI prints the reply and any tool traces.
 

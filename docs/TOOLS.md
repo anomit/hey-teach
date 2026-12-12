@@ -61,6 +61,10 @@ Same pattern for “write a test file”: expect `write_file` or `edit_file` loc
 
 So: **agent loop + tool schemas + local (or server-side) execution** is the skill. MCP is a portable way to *plug in* more tools without growing a giant in-process registry. We deliberately ship four built-in tools first so you can see the whole path in one repo before adding a protocol layer.
 
+## PreToolUse policies (executor, not a tool)
+
+`ToolRegistry.execute` runs FailproofAI-shaped rules **before** `read_file` / `write_file` / `edit_file` / `bash`. Default `--policy enforce` denies harness rewrites, lesson-grader cheats, hanging `server.ts`, `npm install next`, secrets/`innerHTML` in HTML, `.env` reads, `rm -rf`, and git mutations. This is not a fifth tool and the model is not told a new schema — it sees a failed tool result with the policy reason. Details: [FAILPROOF.md](./FAILPROOF.md).
+
 ## Verify-after-write
 
 Writing a file is not “done.” See [VERIFY.md](./VERIFY.md): prompt policy + `<system-reminder>` injection after test-file writes / failed bash, so the model is nudged to run evidence via `bash` instead of inventing `npm test`.

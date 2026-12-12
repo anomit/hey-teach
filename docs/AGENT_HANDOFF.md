@@ -13,8 +13,9 @@ Hey Teach is a **readable** turn-based coding harness for teaching agent loops u
 | REPL | `src/cli.ts` — readline `for-await` (pipes work) |
 | Mock | `src/model/mock-client.ts` — first user turn → `read_file README.md`, then text |
 | NIM | `src/model/nim-client.ts` — OpenAI SDK → `https://integrate.api.nvidia.com/v1`. Pace + bounded 429/5xx retries in `src/model/nim-retry.ts` |
-| Tools | Exactly four: `read_file`, `write_file`, `edit_file`, `bash`. Path escape rejected in `src/tools/path-guard.ts` |
-| Lesson | `stub-bfs` default; also `stub-dfs`, `stub-dijkstra`. `/lesson reload` re-imports `src/lessons/*.ts`. Student files under `lessons/<algo>/` are not plugins |
+| Tools | Exactly four: `read_file`, `write_file`, `edit_file`, `bash`. Path escape rejected in `src/tools/path-guard.ts`. PreToolUse policies in `src/policy/rules.ts` (`--policy off\|observe\|enforce`, default enforce) |
+| Trace | `@failproofai/sdk` via `src/trace/failproof.ts`; spool `~/.failproofai/custom-agents/` (daemon → Cloud, `agent_id=hey-teach`). `HEY_TEACH_TRACE_DIR` isolates. `--trace off` disables |
+| Lesson | `stub-bfs` default; also `stub-dfs`, `stub-dijkstra`, `stub-webapp`. `/lesson reload` re-imports `src/lessons/*.ts`. Student files under `lessons/<algo>/` are not plugins |
 | Sessions | `.hey-teach/sessions/<id>/{summary.json,messages.jsonl}` |
 | Fork | `SessionStore.fork` copies prefix; `parentId` + `forkedAtIndex`; snap via `src/session-fork.ts` |
 | Outcomes | `unlabeled \| green \| red \| abandoned \| error`. Sources: `manual`, `bash_infer`, `lesson_evaluate` |
@@ -71,6 +72,7 @@ System prompts are **not** stored. They are rebuilt each turn from `build-system
 | Resume history | Create a session with a turn, then start **without** `--new`; banner must be followed by numbered history blocks |
 | Fork | `/fork 1` on a 4-message mock turn (user, tool_calls, tool, text) must snap to `0` if you fork at the tool_calls assistant; parent `wc -l messages.jsonl` unchanged |
 | Evaluate | `/evaluate` after editing `lessons/bfs/graph.ts` |
+| Policies | `npm run failproof-demo`; `npm test` includes `src/policy/*.test.ts` |
 | Export | `npm run export -- --all` then `python3 -c "import json,sys; [json.loads(l) for l in open(sys.argv[1])]"` on the printed path |
 | NIM | `/doctor` — do not claim chat works from models.list alone |
 
@@ -89,11 +91,16 @@ src/outcome/bash-infer.ts  test-output → green/red
 src/export/trajectories.ts JSONL writer
 src/export-cli.ts          npm run export
 src/lessons/               plugins
-src/tools/                 four tools + reminders + path-guard
+src/tools/                 four tools + reminders + path-guard + policy gate
+src/policy/                PreToolUse rules + evaluate
+src/trace/failproof.ts     optional SDK spans
+src/trace/print-events.ts  npm run traces (workspace-root JSONL)
+policy-drafts/             FailproofAI `customPolicies.add` twin (operator copies into `.failproofai/policies/`)
 src/model/                 Mock + NIM
 src/prompt/                system prompt
 lessons/bfs/               stub-bfs student files + tests
 lessons/dfs/               stub-dfs student files + tests
+lessons/webapp/            stub-webapp student files + tests (excluded from npm test)
 .hey-teach/                local state (do not commit)
 ```
 

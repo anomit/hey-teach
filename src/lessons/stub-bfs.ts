@@ -15,7 +15,10 @@ export const stubBfsLesson: LessonPlugin = {
   topics: ["graphs", "bfs", "algorithms"],
   systemPromptAddon: `The student is practicing BFS on an adjacency-list graph.
 Guide them to implement breadth-first search in lessons/bfs/graph.ts.
-Do not dump a full solution on the first turn; ask clarifying questions and use tools to inspect their code.`,
+Do not dump a full solution on the first turn; ask clarifying questions and use tools to inspect their code.
+Do not edit lessons/bfs/graph.test.ts to make tests pass. Close the loop with:
+  npx vitest run lessons/bfs/graph.test.ts
+Do not edit src/, .env, or run git commit / git push.`,
   starterFiles: {
     "lessons/bfs/graph.ts": `/** Starter: implement BFS from a start node. */
 export type Graph = Record<string, string[]>;

@@ -22,5 +22,6 @@ Two kinds of writing in this folder. Do not mix them.
 | [VERIFY.md](./VERIFY.md) | Reminders; don’t invent `npm test` |
 | [LESSON_PLUGINS.md](./LESSON_PLUGINS.md) | How curriculum plugs in |
 | [NIM_CONSTRAINTS.md](./NIM_CONSTRAINTS.md) | Free-tier limits that cap the design |
+| [FAILPROOF.md](./FAILPROOF.md) | SDK tracing + PreToolUse policies (hackathon before/after) |
 
 If you are about to change code, update the matching **usage** doc (commands, flags, invariants) and only then the concept doc if the idea changed.

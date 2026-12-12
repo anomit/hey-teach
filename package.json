@@ -8,12 +8,16 @@
     "start": "node --import tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "export": "node --import tsx src/export-cli.ts"
+    "export": "node --import tsx src/export-cli.ts",
+    "failproof-demo": "node --import tsx src/policy/demo.ts",
+    "traces": "node --import tsx src/trace/print-events.ts",
+    "traces:ship": "node --import tsx src/trace/ship-events.ts"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@failproofai/sdk": "0.0.1-beta.2",
     "dotenv": "^16.4.7",
     "openai": "^4.77.0"
   },

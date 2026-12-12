@@ -54,6 +54,8 @@ Then `/history`. Indices are **0-based JSONL lines**. Each message is a block (t
 | `--session <id>` | That id or error |
 | `--model mock` | Scripted client (default) |
 | `--model nim` | NVIDIA NIM; needs `NVIDIA_API_KEY` |
+| `--policy off\|observe\|enforce` | PreToolUse gate (default **enforce**). `off` is the unguarded “before”. Env `HEY_TEACH_POLICY` |
+| `--trace off\|failproof` | FailproofAI SDK spans (default **on**). `HEY_TEACH_TRACE=0` disables. JSONL goes to `~/.failproofai/custom-agents/events/` (daemon → Cloud as agent `hey-teach`). `npm run traces` from the workspace root. `HEY_TEACH_TRACE_DIR` isolates locally |
 
 ## 2. Piped smoke (no TTY)
 
@@ -74,7 +76,7 @@ An **outcome** is a label on the session’s `summary.json` for later `/export`.
 ### When is a lesson assigned?
 
 - **New session** (`--new`, first start, `/new`): stamped with the **default** lesson, which is `stub-bfs`.
-- **Only registered plugins count.** Today: `stub-bfs`, `stub-dfs`, `stub-dijkstra`. `/lesson` lists them. `/lesson <id>` switches the **current** session (and writes missing starter files).
+- **Only registered plugins count.** Today: `stub-bfs`, `stub-dfs`, `stub-dijkstra`, `stub-webapp`. `/lesson` lists them. `/lesson <id>` switches the **current** session (and writes missing starter files).
 - Lesson is **not** inferred from what the model wrote. `lessons/dijkstra/graph.ts` on disk is not a lesson. You need `src/lessons/stub-dijkstra.ts`. An **open** REPL will not see a new plugin until `/lesson reload` or a restart (`/lessons` is an alias).
 
 ### What `/evaluate` actually does
@@ -87,7 +89,7 @@ There is no standard command. Each lesson authors its own `evaluate`. `stub-bfs`
 npx vitest run lessons/bfs/graph.test.ts
 ```
 
-`stub-dfs` does the same for `lessons/dfs/graph.test.ts`. Those paths are strings the lesson authors wrote. The harness does not discover test files.
+`stub-dfs` does the same for `lessons/dfs/graph.test.ts`. `stub-webapp` runs `npx vitest run --config lessons/webapp/vitest.config.ts` (IDOR + list-cap tests; excluded from harness `npm test`). Those paths are strings the lesson authors wrote. The harness does not discover test files.
 
 `/evaluate` does not read the chat. For `stub-bfs` it only asks: do the tests in `lessons/bfs/graph.test.ts` pass against the `graph.ts` on disk **right now**? If that file already works (because an earlier session implemented BFS), `/evaluate` on a brand-new empty session stamps that empty session `green`. The 29-message thread stays `unlabeled` until you resume it and run `/evaluate` or `/outcome green`.
 
@@ -177,12 +179,12 @@ Inside the REPL:
 | `/fork [n]` | Branch the thread; keep the parent |
 | `/sessions` | Tree + `outcome/source` + `msgs` + `lesson` |
 | `/outcome <label> [note]` | Manual export label on **this** session |
-| `/evaluate` | Call this lesson’s `evaluate()` (`stub-bfs` / `stub-dfs`: vitest on that lesson’s `graph.test.ts`); stamp **this** session |
+| `/evaluate` | Call this lesson’s `evaluate()` (`stub-bfs` / `stub-dfs`: vitest on `graph.test.ts`; `stub-webapp`: vitest via `lessons/webapp/vitest.config.ts`); stamp **this** session |
 | `/export [filter]` | Write JSONL |
 | `/new` | Empty sibling session (not a fork) |
 | `/clear` | Wipe this id’s messages; reset outcome to unlabeled |
 | `/doctor` | NIM auth vs chat |
-| `/quit` | Exit |
+| `/quit` | Exit (flushes FailproofAI traces) |
 
 ## 8. What “a good BFS session” looks like
 
